@@ -1,0 +1,109 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx prettier --write *)",
+      "Bash(npx eslint *)",
+      "Bash(pnpm *)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm build)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm tsc *)",
+      "Bash(mvn *)",
+      "Bash(docker compose *)",
+      "Bash(docker *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git branch *)",
+      "Bash(flyway *)",
+      "Bash(ls *)",
+      "Bash(find *)",
+      "Bash(mkdir *)",
+      "Bash(./tools/*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'INPUT=$(cat); CONTENT=$(echo \"$INPUT\" | jq -r \".tool_input.content // .tool_input.new_str // empty\"); FILE_PATH=$(echo \"$INPUT\" | jq -r \".tool_input.file_path // .tool_input.path // empty\"); ISSUES=\"\"; if echo \"$CONTENT\" | grep -qE \": any[^A-Za-z]|: any$|as any[^A-Za-z]|<any>\"; then ISSUES=\"$ISSUES\\n- 禁止使用 any 类型，请使用明确的类型定义\"; fi; if echo \"$CONTENT\" | grep -qE \"(password|secret|token|api_key|apiKey|jwt_secret|JWT_SECRET)\\s*[:=]\\s*[\\x27\\\"].+[\\x27\\\"]\"; then ISSUES=\"$ISSUES\\n- 检测到硬编码的敏感信息，请使用环境变量\"; fi; if echo \"$CONTENT\" | grep -qE \"class .+ extends React\\\\.Component\"; then ISSUES=\"$ISSUES\\n- 禁止使用 class 组件，请使用函数式组件 + Hooks\"; fi; if echo \"$CONTENT\" | grep -qE \"(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{30,}|AKIA[A-Z0-9]{16})\"; then ISSUES=\"$ISSUES\\n- 检测到真实密钥/Token，请立即轮换并使用环境变量\"; fi; if [[ \"$FILE_PATH\" == *.vue ]] && echo \"$CONTENT\" | grep -qE \"export default \\{\" && echo \"$CONTENT\" | grep -qE \"data\\(\\)|methods:\"; then ISSUES=\"$ISSUES\\n- 禁止使用 Vue Options API，请使用 Composition API + script setup\"; fi; if [ -n \"$ISSUES\" ]; then echo \"编码规范检查未通过:\" >&2; echo -e \"$ISSUES\" >&2; exit 2; fi'"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'INPUT=$(cat); CMD=$(echo \"$INPUT\" | jq -r \".tool_input.command\"); if echo \"$CMD\" | grep -qE \"rm\\s+-rf\\s+/|git\\s+push\\s+(-f|--force)\\s+(origin\\s+)?main|git\\s+reset\\s+--hard|DROP\\s+TABLE|TRUNCATE\\s+TABLE|flyway:clean|flyway:undo\"; then echo \"BLOCKED: 检测到危险命令: $CMD\" >&2; exit 2; fi'"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'INPUT=$(cat); CMD=$(echo \"$INPUT\" | jq -r \".tool_input.command\"); if echo \"$CMD\" | grep -qE \"^git\\s+commit\"; then if ! command -v npx >/dev/null 2>&1; then echo \"⚠️  npx 未找到，跳过提交检查。\" >&2; exit 0; fi; FAIL=0; if [ -f \"frontend/package.json\" ] && [ -d \"frontend/node_modules\" ]; then ESLINT_CONFIG_FOUND=0; for f in frontend/eslint.config.js frontend/eslint.config.mjs frontend/eslint.config.cjs frontend/eslint.config.ts frontend/.eslintrc.js frontend/.eslintrc.json; do if [ -f \"$f\" ]; then ESLINT_CONFIG_FOUND=1; break; fi; done; if [ $ESLINT_CONFIG_FOUND -eq 1 ]; then echo \"🔍 提交前 ESLint 检查...\" >&2; cd frontend && npx eslint . --report-unused-disable-directives --max-warnings 0 2>&1 || { echo \"❌ ESLint 检查未通过，请修复后再提交\" >&2; FAIL=1; }; cd ../..; fi; if [ -f \"frontend/tsconfig.json\" ]; then echo \"🔍 提交前 TypeScript 类型检查...\" >&2; cd frontend && npx tsc --noEmit 2>&1 || { echo \"❌ TypeScript 类型检查未通过，请修复后再提交\" >&2; FAIL=1; }; cd ../..; fi; fi; if [ $FAIL -eq 1 ]; then exit 2; fi; fi'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'INPUT=$(cat); FILE=$(echo \"$INPUT\" | jq -r \".tool_input.file_path // .tool_input.path // empty\"); if [ -z \"$FILE\" ]; then exit 0; fi; case \"$FILE\" in *.ts|*.tsx|*.js|*.jsx|*.json|*.css|*.scss|*.vue) ;; *) exit 0;; esac; if ! npx prettier --write \"$FILE\" 2>/tmp/prettier_err_$$; then echo \"⚠️  Prettier 格式化失败: $FILE\" >&2; cat /tmp/prettier_err_$$ >&2; rm -f /tmp/prettier_err_$$; exit 0; fi; rm -f /tmp/prettier_err_$$'"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'INPUT=$(cat); FILE=$(echo \"$INPUT\" | jq -r \".tool_input.file_path // .tool_input.path // empty\"); if [ -z \"$FILE\" ]; then exit 0; fi; case \"$FILE\" in frontend/*.ts|frontend/*.tsx|frontend/*.js|frontend/*.jsx) ;; *) exit 0;; esac; if [ ! -f \"frontend/eslint.config.js\" ] && [ ! -f \"frontend/.eslintrc.js\" ]; then exit 0; fi; cd frontend && npx eslint --no-warn-ignored \"../../$FILE\" 2>&1 || { echo \"⚠️  ESLint 检查未通过: $FILE\" >&2; exit 2; }'"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'INPUT=$(cat); CONTENT=$(echo \"$INPUT\" | jq -r \".tool_input.content // .tool_input.new_str // empty\"); if [ -n \"$CONTENT\" ] && echo \"$CONTENT\" | grep -qE \"console\\\\.(log|debug|info|warn)\"; then FILE=$(echo \"$INPUT\" | jq -r \".tool_input.file_path // .tool_input.path // empty\"); if [ -n \"$FILE\" ] && ! echo \"$FILE\" | grep -qE \"(test|spec|__tests__|mock)\"; then echo \"\\n⚠️  检测到 console.log/debug/info/warn，请确认是否需要移除或在测试文件中使用\" >&2; fi; fi'"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'INPUT=$(cat); FILE=$(echo \"$INPUT\" | jq -r \".tool_input.file_path // .tool_input.path // empty\"); if [ -z \"$FILE\" ]; then exit 0; fi; case \"$FILE\" in */db/migration/*.sql) ;; *) exit 0;; esac; if [ -x \"./tools/db-migrate-check.sh\" ]; then ./tools/db-migrate-check.sh \"$FILE\" 2>&1 || { echo \"⚠️  数据库迁移脚本检查未通过: $FILE\" >&2; exit 2; }; fi'"
+          }
+        ]
+      }
+    ]
+  },
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp", "--headless"]
+    },
+    "_custom_example": {
+      "_description": "此条目为示例模板，说明自定义 MCP 服务器所需的字段结构。添加新服务器时复制此格式并替换相应值。",
+      "_fields": {
+        "command": "服务器启动命令（如 npx、node、python 等可执行文件路径）",
+        "args": "启动参数数组（字符串列表，传递给 command 的命令行参数）"
+      },
+      "command": "npx",
+      "args": ["@your-org/your-mcp-server", "--option"]
+    }
+  }
+}

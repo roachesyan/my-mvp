@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  MyBatis Mapper XML 模板
+
+  使用说明：
+  1. 复制此模板到 resources/mapper/ 目录
+  2. 将 EntityName 替换为实际实体名
+  3. 根据需要添加自定义 SQL
+  4. 简单 CRUD 使用 MyBatis-Plus BaseMapper 即可，无需 XML
+-->
+
+<mapper namespace="com.example.mapper.EntityNameMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.entity.EntityName">
+        <id column="id" property="id"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="deleted_at" property="deletedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+        <!-- 业务字段映射 -->
+    </resultMap>
+
+    <!-- 通用查询列 -->
+    <sql id="Base_Column_List">
+        id, created_at, updated_at, deleted_at, created_by, updated_by
+        /* , business_field1, business_field2 */
+    </sql>
+
+    <!-- 示例：自定义分页查询 -->
+    <!--
+    <select id="selectPageWithCondition" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM entity_name
+        WHERE deleted_at IS NULL
+        <if test="keyword != null and keyword != ''">
+            AND name LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY created_at DESC
+    </select>
+    -->
+
+</mapper>

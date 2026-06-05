@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh repo *)",
+      "WebSearch",
+      "Bash(gh api *)",
+      "Bash(python3 -c \"import json,sys; tree=json.load\\(sys.stdin\\); [print\\(n['path']\\) for n in tree.get\\('tree',[]\\)]\")",
+      "Bash(git clone *)"
+    ]
+  }
+}
