@@ -1,0 +1,9 @@
+# 生产环境配置
+spring:
+  datasource:
+    url: jdbc:sqlite:${DATA_PATH:/data}/my-mvp.db
+
+logging:
+  level:
+    com.example: INFO
+    org.springframework.web: WARN

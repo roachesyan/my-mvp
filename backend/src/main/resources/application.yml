@@ -1,4 +1,4 @@
-﻿server:
+server:
   port: 8080
 
 spring:
@@ -8,22 +8,34 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:my-mvp_db}?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:sqlite:${DATA_PATH:./data}/my-mvp.db
+    driver-class-name: org.sqlite.JDBC
 
   flyway:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 200MB
+
 mybatis-plus:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      logic-delete-field: deletedAt
+      logic-delete-value: "DATETIME('now')"
+      logic-not-delete-value: "NULL"
 
 jwt:
-  secret: ${JWT_SECRET:change-me-in-production}
+  secret: ${JWT_SECRET:change-me-in-production-use-a-strong-random-string}
   expiration: ${JWT_EXPIRATION:86400000}
+
+storage:
+  upload-dir: ${UPLOAD_DIR:./uploads}
+  thumbnail-dir: ${THUMBNAIL_DIR:./uploads/thumbnails}
