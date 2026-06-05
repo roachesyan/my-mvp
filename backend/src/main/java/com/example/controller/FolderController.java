@@ -5,6 +5,7 @@ import com.example.common.UserContext;
 import com.example.dto.CreateFolderRequest;
 import com.example.dto.RenameFolderRequest;
 import com.example.service.FolderService;
+import com.example.service.impl.OperationLogAspect.OpLog;
 import com.example.vo.FolderVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +31,7 @@ public class FolderController {
     }
 
     @PostMapping
+    @OpLog(action = "CREATE", targetType = "FOLDER")
     @Operation(summary = "创建文件夹")
     public ApiResponse<FolderVO> create(@Valid @RequestBody CreateFolderRequest request) {
         Long userId = UserContext.get().getUserId();
@@ -37,6 +39,7 @@ public class FolderController {
     }
 
     @PutMapping("/{id}")
+    @OpLog(action = "RENAME", targetType = "FOLDER")
     @Operation(summary = "重命名文件夹")
     public ApiResponse<FolderVO> rename(@PathVariable Long id,
                                         @Valid @RequestBody RenameFolderRequest request) {
@@ -45,6 +48,7 @@ public class FolderController {
     }
 
     @DeleteMapping("/{id}")
+    @OpLog(action = "DELETE", targetType = "FOLDER")
     @Operation(summary = "删除文件夹")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         Long userId = UserContext.get().getUserId();

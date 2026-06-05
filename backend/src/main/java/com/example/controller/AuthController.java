@@ -5,6 +5,7 @@ import com.example.common.UserContext;
 import com.example.dto.LoginRequest;
 import com.example.dto.RegisterRequest;
 import com.example.service.AuthService;
+import com.example.service.impl.OperationLogAspect.OpLog;
 import com.example.vo.LoginVO;
 import com.example.vo.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,12 +23,14 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
+    @OpLog(action = "CREATE", targetType = "USER")
     @Operation(summary = "用户注册")
     public ApiResponse<UserVO> register(@Valid @RequestBody RegisterRequest request) {
         return ApiResponse.success(authService.register(request), "注册成功");
     }
 
     @PostMapping("/login")
+    @OpLog(action = "LOGIN", targetType = "USER")
     @Operation(summary = "用户登录")
     public ApiResponse<LoginVO> login(@Valid @RequestBody LoginRequest request) {
         return ApiResponse.success(authService.login(request), "登录成功");

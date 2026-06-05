@@ -5,6 +5,7 @@ import com.example.common.PageResult;
 import com.example.common.UserContext;
 import com.example.dto.MoveFileRequest;
 import com.example.service.FileService;
+import com.example.service.impl.OperationLogAspect.OpLog;
 import com.example.vo.FileVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,6 +42,7 @@ public class FileController {
     }
 
     @PostMapping("/upload")
+    @OpLog(action = "UPLOAD", targetType = "FILE")
     @Operation(summary = "上传文件")
     public ApiResponse<List<FileVO>> upload(
             @RequestParam("files") MultipartFile[] files,
@@ -50,6 +52,7 @@ public class FileController {
     }
 
     @PutMapping("/{id}/move")
+    @OpLog(action = "MOVE", targetType = "FILE")
     @Operation(summary = "移动文件")
     public ApiResponse<Void> move(@PathVariable Long id,
                                    @RequestBody MoveFileRequest request) {
@@ -59,6 +62,7 @@ public class FileController {
     }
 
     @DeleteMapping("/{id}")
+    @OpLog(action = "DELETE", targetType = "FILE")
     @Operation(summary = "删除文件（移入回收站）")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         Long userId = UserContext.get().getUserId();
